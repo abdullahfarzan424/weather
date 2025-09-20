@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Weather — Simple UI</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <h1 class="brand">Weather<span>Now</span></h1>
+  </header>
+
+  <main class="container">
+    <!-- Search -->
+    <form id="search-form" class="search" action="#" aria-label="Search city">
+      <input id="city-input" type="text" placeholder="Search city (e.g., Colombo)" aria-label="City name" />
+      <button type="submit" aria-label="Search">Search</button>
+    </form>
+
+    <!-- Current weather card -->
+    <section class="weather-card" aria-label="Current weather">
+      <div class="card-header">
+        <h2 class="location" id="location">—</h2>
+        <p class="updated" id="updated">Updated —</p>
+      </div>
+
+      <div class="main-row">
+        <div class="temp-block">
+          <div class="temp" id="temp">—°</div>
+          <div class="desc" id="desc">Current conditions</div>
+        </div>
+
+        <!-- Simple inline SVG icon -->
+        <div class="icon" role="img" aria-label="partly cloudy">
+          <svg viewBox="0 0 64 64" width="96" height="96" aria-hidden="true">
+            <circle cx="24" cy="24" r="10" class="sun" />
+            <g class="rays">
+              <line x1="24" y1="4"  x2="24" y2="0" />
+              <line x1="24" y1="48" x2="24" y2="54" />
+              <line x1="4"  y1="24" x2="0"  y2="24" />
+              <line x1="48" y1="24" x2="54" y2="24" />
+              <line x1="9"  y1="9"  x2="5"  y2="5"  />
+              <line x1="39" y1="39" x2="43" y2="43" />
+              <line x1="39" y1="9"  x2="43" y2="5"  />
+              <line x1="9"  y1="39" x2="5"  y2="43" />
+            </g>
+            <g class="cloud">
+              <ellipse cx="42" cy="36" rx="14" ry="8" />
+              <ellipse cx="32" cy="36" rx="10" ry="7" />
+              <ellipse cx="50" cy="38" rx="8"  ry="6" />
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="meta-grid" aria-label="Weather details">
+        <div class="meta">
+          <span class="label">Humidity</span>
+          <span class="value" id="humidity">—%</span>
+        </div>
+        <div class="meta">
+          <span class="label">Wind</span>
+          <span class="value"><span id="wind">—</span> km/h</span>
+        </div>
+        <div class="meta">
+          <span class="label">UV Index</span>
+          <span class="value" id="uv">—</span>
+        </div>
+        <div class="meta">
+          <span class="label">Coords</span>
+          <span class="value" id="coords">—</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <small>&copy; 2025 Abdullah Farzan • Live data via Open-Meteo</small>
+  </footer>
+
+  <!-- Inline client script (keeps your folder layout) -->
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+
+    function fmtTime(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      return d.toLocaleString(undefined, {
+        weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false
+      });
+    }
+
+    function setValues({ location, coords, time, temperature_2m, relative_humidity_2m, wind_speed_10m, uv_index }) {
+      $("location").textContent = location || "—";
+      $("updated").textContent = `Updated: ${fmtTime(time)}`;
+      $("temp").textContent = (temperature_2m ?? null) !== null ? `${Math.round(temperature_2m)}°` : "—°";
+      $("humidity").textContent = (relative_humidity_2m ?? null) !== null ? `${Math.round(relative_humidity_2m)}%` : "—%";
+      $("wind").textContent = (wind_speed_10m ?? null) !== null ? Math.round(wind_speed_10m) : "—";
+      $("uv").textContent = (uv_index ?? null) !== null ? (Math.round(uv_index * 10) / 10) : "—";
+      $("coords").textContent = coords ? `${coords.lat.toFixed(3)}, ${coords.lon.toFixed(3)}` : "—";
+    }
+
+    async function loadCity(city) {
+      $("updated").textContent = "Updating…";
+      try {
+        const res = await fetch(`/api/weather?q=${encodeURIComponent(city)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        setValues(data);
+      } catch (e) {
+        console.error(e);
+        $("location").textContent = `Not found: ${city}`;
+        $("updated").textContent = "—";
+      }
+    }
+
+    // Default city on first load
+    loadCity("Colombo");
+
+    // Search form
+    const form = document.getElementById("search-form");
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const city = (document.getElementById("city-input").value || "").trim();
+      if (city) loadCity(city);
+    });
+  </script>
+</body>
+</html>
